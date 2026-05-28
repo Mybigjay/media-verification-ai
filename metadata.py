@@ -1,13 +1,15 @@
 import exifread
 
-
 def extract_metadata(uploaded_file):
+    """
+    Extract EXIF metadata from uploaded image file stream.
+    """
     uploaded_file.seek(0)
     tags = exifread.process_file(uploaded_file)
+    metadata = {}
 
-    data = {}
     for tag, value in tags.items():
         if tag not in ("JPEGThumbnail", "TIFFThumbnail", "Filename", "EXIF MakerNote"):
-            data[tag] = str(value)
+            metadata[tag] = str(value)
 
-    return data
+    return metadata

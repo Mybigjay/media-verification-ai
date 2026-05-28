@@ -4,25 +4,31 @@ from PIL import Image, ImageChops, ImageEnhance
 
 def ela_image(image, quality=90):
     """
-    Computes Error Level Analysis by saving at a specific JPEG quality
-    and measuring the absolute pixel delta.
+    Perform Error Level Analysis (ELA) on an image safely in memory.
     """
-    if image.mode != "RGB":
-        image = image.convert("RGB")
+    try:
+        original = image.convert("RGB")
 
-    # Save image to a memory buffer at specified scale quality
-    ram_buffer = io.BytesIO()
-    image.save(ram_buffer, "JPEG", quality=quality)
-    ram_buffer.seek(0)
+        # Process entirely in memory using a byte buffer
+        temp_file = io.BytesIO()
+        original.save(temp_file, "JPEG", quality=quality)
+        temp_file.seek(0)
 
-    # Read back recompressed asset and compute matrix difference
-    recompressed = Image.open(ram_buffer)
-    diff = ImageChops.difference(image, recompressed)
+        recompressed = Image.open(temp_file)
 
-    # Scale up pixel deltas to maximize structural visual contrast
-    extrema = diff.getextrema()
-    max_diff = max([ex[1] for ex in extrema])
-    scale = 255.0 / max_diff if max_diff != 0 else 1
+        # Calculate absolute pixel difference
+        diff = ImageChops.difference(original, recompressed)
 
-    diff = ImageEnhance.Brightness(diff).enhance(scale)
-    return diff
+        # Rescale brightness based on the maximum difference found
+        extrema = diff.getextrema()
+        max_diff = max([ex[1] for ex in extrema])
+
+        if max_diff == 0:
+            max_diff = 1
+
+        scale = 255.0 / max_diff
+        diff = ImageEnhance.Brightness(diff).enhance(scale)
+
+        return diff
+    except Exception:
+        return None
